@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CamSecure - Dashboard</title>
+    <link rel="stylesheet" href="../styles.css" />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Arial, sans-serif;
+        background: #f3f4f6;
+      }
+
+      .dashboard-container {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        width: 250px;
+        background: #1f2937;
+        color: white;
+        padding: 20px;
+        position: fixed;
+        height: 100vh;
+        overflow-y: auto;
+      }
+
+      .sidebar-brand {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #374151;
+      }
+
+      .sidebar-menu {
+        list-style: none;
+        padding: 0;
+      }
+
+      .sidebar-menu li {
+        margin-bottom: 5px;
+      }
+
+      .sidebar-menu a {
+        display: block;
+        padding: 12px 15px;
+        color: #d1d5db;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.3s;
+      }
+
+      .sidebar-menu a:hover,
+      .sidebar-menu a.active {
+        background: #374151;
+        color: white;
+      }
+
+      .sidebar-user {
+        margin-top: auto;
+        padding-top: 20px;
+        border-top: 1px solid #374151;
+      }
+
+      .sidebar-user p {
+        margin: 5px 0;
+        font-size: 0.875rem;
+      }
+
+      .sidebar-user button {
+        width: 100%;
+        padding: 8px;
+        background: #ef4444;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+
+      .main-content {
+        margin-left: 250px;
+        flex: 1;
+        padding: 30px;
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+      }
+
+      .header h1 {
+        color: #1f2937;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+
+      .stat-card h3 {
+        color: #6b7280;
+        font-size: 0.875rem;
+        margin-bottom: 10px;
+        text-transform: uppercase;
+      }
+
+      .stat-card .value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #1f2937;
+      }
+
+      .cameras-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 20px;
+      }
+
+      .camera-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      .camera-preview {
+        height: 200px;
+        background: #000;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 3rem;
+      }
+
+      .camera-status {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      .camera-status.online {
+        background: #10b981;
+        color: white;
+      }
+
+      .camera-status.offline {
+        background: #6b7280;
+        color: white;
+      }
+
+      .camera-status.recording {
+        background: #ef4444;
+        color: white;
+        animation: pulse 2s infinite;
+      }
+
+      .camera-info {
+        padding: 20px;
+      }
+
+      .camera-info h3 {
+        margin-bottom: 10px;
+        color: #1f2937;
+      }
+
+      .camera-info p {
+        color: #6b7280;
+        font-size: 0.875rem;
+        margin-bottom: 15px;
+      }
+
+      .camera-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 0.3s;
+      }
+
+      .btn-primary {
+        background: #667eea;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #5568d3;
+      }
+
+      .btn-secondary {
+        background: #e5e7eb;
+        color: #1f2937;
+      }
+
+      .btn-secondary:hover {
+        background: #d1d5db;
+      }
+
+      .btn-sm {
+        padding: 6px 12px;
+        font-size: 0.75rem;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 12px;
+      }
+
+      .empty-state h2 {
+        color: #1f2937;
+        margin-bottom: 10px;
+      }
+
+      .empty-state p {
+        color: #6b7280;
+        margin-bottom: 20px;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal.show {
+        display: flex;
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 12px;
+        max-width: 800px;
+        width: 90%;
+        max-height: 90vh;
+        overflow: auto;
+      }
+
+      .modal-header {
+        padding: 20px;
+        border-bottom: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .modal-body {
+        padding: 20px;
+      }
+
+      .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #6b7280;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <aside class="sidebar">
+        <div class="sidebar-brand">🎥 CamSecure</div>
+        <ul class="sidebar-menu">
+          <li><a href="#" class="active">📊 Dashboard</a></li>
+          <li><a href="#cameras">📹 My Cameras</a></li>
+          <li><a href="#recordings">🎬 Recordings</a></li>
+          <li><a href="#settings">⚙️ Settings</a></li>
+        </ul>
+        <div class="sidebar-user">
+          <p><strong id="userName">Loading...</strong></p>
+          <p id="userPlan">Free Plan</p>
+          <button onclick="logout()">Logout</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <div class="header">
+          <h1>Dashboard</h1>
+          <button class="btn btn-primary" onclick="showAddCameraModal()">
+            + Add Camera
+          </button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Total Cameras</h3>
+            <div class="value" id="totalCameras">0</div>
+          </div>
+          <div class="stat-card">
+            <h3>Active Recordings</h3>
+            <div class="value" id="activeRecordings">0</div>
+          </div>
+          <div class="stat-card">
+            <h3>Cloud Storage</h3>
+            <div class="value" id="storageUsed">0 GB</div>
+          </div>
+          <div class="stat-card">
+            <h3>This Month</h3>
+            <div class="value" id="monthRecordings">0</div>
+          </div>
+        </div>
+
+        <h2 style="margin-bottom: 20px">My Cameras</h2>
+        <div class="cameras-grid" id="camerasGrid">
+          <div class="empty-state">
+            <h2>No Cameras Yet</h2>
+            <p>Add your first camera to start recording</p>
+            <button class="btn btn-primary" onclick="showAddCameraModal()">
+              + Add Camera
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Add Camera Modal -->
+    <div class="modal" id="addCameraModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Add New Camera</h2>
+          <button class="close-btn" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Camera Name</label>
+            <input
+              type="text"
+              id="newCameraName"
+              placeholder="Living Room Camera"
+            />
+          </div>
+          <div class="form-group">
+            <label>RTSP URL</label>
+            <input
+              type="text"
+              id="newCameraRtsp"
+              placeholder="rtsp://user:pass@192.168.0.161:554/stream"
+            />
+          </div>
+          <div class="form-group">
+            <label>Location (optional)</label>
+            <input
+              type="text"
+              id="newCameraLocation"
+              placeholder="Living Room"
+            />
+          </div>
+          <div class="button-group">
+            <button class="btn btn-secondary" onclick="closeModal()">
+              Cancel
+            </button>
+            <button class="btn btn-primary" onclick="addCamera()">
+              Add Camera
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View Camera Modal -->
+    <div class="modal" id="viewCameraModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="viewCameraName">Camera</h2>
+          <button class="close-btn" onclick="closeViewModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="camera-preview" style="height: 400px">
+            <iframe
+              id="cameraStream"
+              width="100%"
+              height="100%"
+              frameborder="0"
+            ></iframe>
+          </div>
+          <div style="margin-top: 20px">
+            <h3>Camera Details</h3>
+            <p id="cameraDetails"></p>
+            <div class="button-group">
+              <button class="btn btn-primary" onclick="startRecording()">
+                Start Recording
+              </button>
+              <button class="btn btn-secondary" onclick="viewRecordings()">
+                View Recordings
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API_URL = "http://localhost:3000/api";
+      let userToken = null;
+      let currentCamera = null;
+
+      // Initialize
+      document.addEventListener("DOMContentLoaded", async () => {
+        // Get user token from Electron or localStorage
+        if (window.electronAPI) {
+          const userData = await window.electronAPI.getUser();
+          userToken = userData.token;
+        } else {
+          userToken = localStorage.getItem("token");
+        }
+
+        if (!userToken) {
+          window.location.href = "/login.html";
+          return;
+        }
+
+        loadUserProfile();
+        loadCameras();
+        loadStats();
+
+        // Auto-refresh every 30 seconds
+        setInterval(loadCameras, 30000);
+        setInterval(loadStats, 30000);
+      });
+
+      async function loadUserProfile() {
+        try {
+          const response = await fetch(`${API_URL}/auth/me`, {
+            headers: { Authorization: `Bearer ${userToken}` },
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            document.getElementById("userName").textContent =
+              data.data.user.name;
+            document.getElementById("userPlan").textContent =
+              data.data.user.plan.toUpperCase() + " Plan";
+          }
+        } catch (error) {
+          console.error("Failed to load profile:", error);
+        }
+      }
+
+      async function loadCameras() {
+        try {
+          const response = await fetch(`${API_URL}/cameras`, {
+            headers: { Authorization: `Bearer ${userToken}` },
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            displayCameras(data.data.cameras);
+          }
+        } catch (error) {
+          console.error("Failed to load cameras:", error);
+        }
+      }
+
+      function displayCameras(cameras) {
+        const grid = document.getElementById("camerasGrid");
+
+        if (cameras.length === 0) {
+          grid.innerHTML = `
+                    <div class="empty-state">
+                        <h2>No Cameras Yet</h2>
+                        <p>Add your first camera to start recording</p>
+                        <button class="btn btn-primary" onclick="showAddCameraModal()">+ Add Camera</button>
+                    </div>
+                `;
+          return;
+        }
+
+        grid.innerHTML = cameras
+          .map(
+            (camera) => `
+                <div class="camera-card">
+                    <div class="camera-preview">
+                        📹
+                        <span class="camera-status ${camera.status}">${
+              camera.status
+            }</span>
+                    </div>
+                    <div class="camera-info">
+                        <h3>${camera.name}</h3>
+                        <p>${camera.location || "No location set"}</p>
+                        <div class="camera-actions">
+                            <button class="btn btn-primary btn-sm" onclick="viewCamera('${
+                              camera._id
+                            }')">View Live</button>
+                            <button class="btn btn-secondary btn-sm" onclick="viewRecordings('${
+                              camera._id
+                            }')">Recordings</button>
+                        </div>
+                    </div>
+                </div>
+            `
+          )
+          .join("");
+      }
+
+      async function loadStats() {
+        try {
+          const response = await fetch(`${API_URL}/cameras`, {
+            headers: { Authorization: `Bearer ${userToken}` },
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            document.getElementById("totalCameras").textContent =
+              data.data.count;
+
+            const active = data.data.cameras.filter(
+              (c) => c.status === "recording"
+            ).length;
+            document.getElementById("activeRecordings").textContent = active;
+          }
+        } catch (error) {
+          console.error("Failed to load stats:", error);
+        }
+      }
+
+      function showAddCameraModal() {
+        document.getElementById("addCameraModal").classList.add("show");
+      }
+
+      function closeModal() {
+        document.getElementById("addCameraModal").classList.remove("show");
+      }
+
+      function closeViewModal() {
+        document.getElementById("viewCameraModal").classList.remove("show");
+      }
+
+      async function addCamera() {
+        const name = document.getElementById("newCameraName").value;
+        const rtspUrl = document.getElementById("newCameraRtsp").value;
+        const location = document.getElementById("newCameraLocation").value;
+
+        if (!name || !rtspUrl) {
+          alert("Please fill in required fields");
+          return;
+        }
+
+        try {
+          const response = await fetch(`${API_URL}/cameras`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${userToken}`,
+            },
+            body: JSON.stringify({ name, rtspUrl, location }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            closeModal();
+            loadCameras();
+            loadStats();
+          } else {
+            alert(data.message);
+          }
+        } catch (error) {
+          alert("Failed to add camera");
+        }
+      }
+
+      async function viewCamera(cameraId) {
+        try {
+          const response = await fetch(`${API_URL}/cameras/${cameraId}`, {
+            headers: { Authorization: `Bearer ${userToken}` },
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            currentCamera = data.data;
+            document.getElementById("viewCameraName").textContent =
+              data.data.name;
+            document.getElementById("cameraDetails").textContent = `Location: ${
+              data.data.location || "N/A"
+            } | Status: ${data.data.status}`;
+
+            // Load stream
+            document.getElementById(
+              "cameraStream"
+            ).src = `/player.html?stream=${cameraId}`;
+
+            document.getElementById("viewCameraModal").classList.add("show");
+          }
+        } catch (error) {
+          alert("Failed to load camera");
+        }
+      }
+
+      function startRecording() {
+        alert("Recording feature will start the background recording service");
+      }
+
+      function viewRecordings(cameraId) {
+        window.location.href = `/recordings.html?camera=${cameraId}`;
+      }
+
+      async function logout() {
+        if (window.electronAPI) {
+          await window.electronAPI.logout();
+        } else {
+          localStorage.removeItem("token");
+        }
+        window.location.href = "/login.html";
+      }
+    </script>
+  </body>
+</html>

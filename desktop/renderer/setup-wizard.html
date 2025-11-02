@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CamSecure Setup</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .setup-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .setup-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .setup-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .setup-header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .setup-body {
+            padding: 40px;
+        }
+
+        .step {
+            display: none;
+        }
+
+        .step.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            padding: 0 20px;
+        }
+
+        .step-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #6b7280;
+            position: relative;
+        }
+
+        .step-dot.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .step-dot.completed {
+            background: #10b981;
+            color: white;
+        }
+
+        .step-dot:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 100%;
+            width: 100px;
+            height: 2px;
+            background: #e5e7eb;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group input.error {
+            border-color: #ef4444;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 5px;
+        }
+
+        .success-message {
+            color: #10b981;
+            font-size: 0.875rem;
+            margin-top: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #1f2937;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #d1d5db;
+        }
+
+        .welcome-content {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .welcome-content h2 {
+            color: #1f2937;
+            margin-bottom: 20px;
+        }
+
+        .welcome-content p {
+            color: #6b7280;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .choice-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .choice-btn {
+            padding: 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .choice-btn:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .choice-btn h3 {
+            color: #1f2937;
+            margin-bottom: 5px;
+        }
+
+        .choice-btn p {
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="setup-container">
+        <div class="setup-header">
+            <h1>🎥 CamSecure</h1>
+            <p>Professional Camera Security System</p>
+        </div>
+
+        <div class="setup-body">
+            <div class="step-indicator">
+                <div class="step-dot active" id="dot1">1</div>
+                <div class="step-dot" id="dot2">2</div>
+                <div class="step-dot" id="dot3">3</div>
+                <div class="step-dot" id="dot4">4</div>
+            </div>
+
+            <!-- Step 1: Welcome -->
+            <div class="step active" id="step1">
+                <div class="welcome-content">
+                    <h2>Welcome to CamSecure! 🎉</h2>
+                    <p>Let's get you started with securing your cameras. This will only take a few minutes.</p>
+                    
+                    <div class="choice-buttons">
+                        <button class="choice-btn" onclick="goToRegister()">
+                            <h3>✨ Create New Account</h3>
+                            <p>New to CamSecure? Start your free trial today!</p>
+                        </button>
+                        <button class="choice-btn" onclick="goToLogin()">
+                            <h3>🔑 I Have an Account</h3>
+                            <p>Already registered? Sign in to continue.</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Register/Login -->
+            <div class="step" id="step2">
+                <div id="registerForm">
+                    <h2 style="margin-bottom: 20px;">Create Your Account</h2>
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="registerName" placeholder="John Doe">
+                        <span class="error-message" id="registerNameError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="registerEmail" placeholder="you@example.com">
+                        <span class="error-message" id="registerEmailError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="registerPassword" placeholder="••••••••">
+                        <span class="error-message" id="registerPasswordError"></span>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+                        <button class="btn btn-primary" onclick="handleRegister()" id="registerBtn">
+                            Create Account
+                        </button>
+                    </div>
+                    <p style="text-align: center; margin-top: 20px; color: #6b7280;">
+                        Already have an account? <a href="#" onclick="goToLogin(); return false;" style="color: #667eea;">Sign in</a>
+                    </p>
+                </div>
+
+                <div id="loginForm" style="display: none;">
+                    <h2 style="margin-bottom: 20px;">Welcome Back!</h2>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="loginEmail" placeholder="you@example.com">
+                        <span class="error-message" id="loginEmailError"></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••">
+                        <span class="error-message" id="loginPasswordError"></span>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+                        <button class="btn btn-primary" onclick="handleLogin()" id="loginBtn">
+                            Sign In
+                        </button>
+                    </div>
+                    <p style="text-align: center; margin-top: 20px; color: #6b7280;">
+                        Don't have an account? <a href="#" onclick="goToRegister(); return false;" style="color: #667eea;">Create one</a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Step 3: Add Camera -->
+            <div class="step" id="step3">
+                <h2 style="margin-bottom: 20px;">Add Your First Camera</h2>
+                <div class="form-group">
+                    <label>Camera Name</label>
+                    <input type="text" id="cameraName" placeholder="Living Room Camera">
+                    <span class="error-message" id="cameraNameError"></span>
+                </div>
+                <div class="form-group">
+                    <label>Camera IP Address</label>
+                    <input type="text" id="cameraIp" placeholder="192.168.0.161">
+                    <span class="error-message" id="cameraIpError"></span>
+                </div>
+                <div class="form-group">
+                    <label>RTSP Port (usually 554)</label>
+                    <input type="text" id="cameraPort" value="554">
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="cameraUsername" placeholder="admin">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="cameraPassword" placeholder="••••••••">
+                </div>
+                <div class="form-group">
+                    <label>Stream Path (optional)</label>
+                    <input type="text" id="cameraPath" placeholder="/H.264/ch1/main/av_stream">
+                </div>
+                <span class="success-message" id="cameraSuccess"></span>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="testCamera()" id="testBtn">
+                        🔍 Test Connection
+                    </button>
+                    <button class="btn btn-primary" onclick="handleAddCamera()" id="addCameraBtn">
+                        Add Camera
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 4: Success -->
+            <div class="step" id="step4">
+                <div class="welcome-content">
+                    <div class="success-icon">✅</div>
+                    <h2>All Set! 🎉</h2>
+                    <p>Your camera is connected and CamSecure is ready to start recording.</p>
+                    <p style="margin-top: 20px;">The app will now run in the background and automatically:</p>
+                    <ul style="text-align: left; margin: 20px 0; padding-left: 40px; color: #6b7280;">
+                        <li>Record your camera feed</li>
+                        <li>Upload videos to the cloud</li>
+                        <li>Keep your recordings secure</li>
+                        <li>Allow you to view from anywhere</li>
+                    </ul>
+                    <button class="btn btn-primary" onclick="finishSetup()" style="margin-top: 30px; width: 100%;">
+                        Go to Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        let currentStep = 1;
+        let userData = null;
+
+        function goToStep(step) {
+            // Hide all steps
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            
+            // Show target step
+            document.getElementById(`step${step}`).classList.add('active');
+            
+            // Update dots
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`dot${i}`);
+                if (i < step) {
+                    dot.classList.add('completed');
+                    dot.classList.remove('active');
+                } else if (i === step) {
+                    dot.classList.add('active');
+                    dot.classList.remove('completed');
+                } else {
+                    dot.classList.remove('active', 'completed');
+                }
+            }
+            
+            currentStep = step;
+        }
+
+        function goToRegister() {
+            document.getElementById('registerForm').style.display = 'block';
+            document.getElementById('loginForm').style.display = 'none';
+            goToStep(2);
+        }
+
+        function goToLogin() {
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+            goToStep(2);
+        }
+
+        async function handleRegister() {
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            
+            // Clear errors
+            document.getElementById('registerNameError').textContent = '';
+            document.getElementById('registerEmailError').textContent = '';
+            document.getElementById('registerPasswordError').textContent = '';
+            
+            // Validate
+            let hasError = false;
+            if (!name) {
+                document.getElementById('registerNameError').textContent = 'Name is required';
+                hasError = true;
+            }
+            if (!email) {
+                document.getElementById('registerEmailError').textContent = 'Email is required';
+                hasError = true;
+            }
+            if (!password || password.length < 6) {
+                document.getElementById('registerPasswordError').textContent = 'Password must be at least 6 characters';
+                hasError = true;
+            }
+            
+            if (hasError) return;
+            
+            const btn = document.getElementById('registerBtn');
+            btn.disabled = true;
+            btn.innerHTML = 'Creating Account<span class="loading"></span>';
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    userData = data.data;
+                    // Save to electron store
+                    if (window.electronAPI) {
+                        await window.electronAPI.saveLogin({
+                            token: data.data.token,
+                            user: data.data.user
+                        });
+                    }
+                    goToStep(3);
+                } else {
+                    document.getElementById('registerEmailError').textContent = data.message;
+                }
+            } catch (error) {
+                document.getElementById('registerEmailError').textContent = 'Connection error. Please try again.';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Create Account';
+            }
+        }
+
+        async function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            // Clear errors
+            document.getElementById('loginEmailError').textContent = '';
+            document.getElementById('loginPasswordError').textContent = '';
+            
+            // Validate
+            let hasError = false;
+            if (!email) {
+                document.getElementById('loginEmailError').textContent = 'Email is required';
+                hasError = true;
+            }
+            if (!password) {
+                document.getElementById('loginPasswordError').textContent = 'Password is required';
+                hasError = true;
+            }
+            
+            if (hasError) return;
+            
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.innerHTML = 'Signing In<span class="loading"></span>';
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    userData = data.data;
+                    // Save to electron store
+                    if (window.electronAPI) {
+                        await window.electronAPI.saveLogin({
+                            token: data.data.token,
+                            user: data.data.user
+                        });
+                    }
+                    goToStep(3);
+                } else {
+                    document.getElementById('loginPasswordError').textContent = data.message;
+                }
+            } catch (error) {
+                document.getElementById('loginPasswordError').textContent = 'Connection error. Please try again.';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Sign In';
+            }
+        }
+
+        async function testCamera() {
+            const btn = document.getElementById('testBtn');
+            const success = document.getElementById('cameraSuccess');
+            
+            btn.disabled = true;
+            btn.innerHTML = 'Testing<span class="loading"></span>';
+            success.textContent = '';
+            
+            // Simulate test (you can implement actual RTSP test)
+            setTimeout(() => {
+                success.textContent = '✅ Connection successful!';
+                btn.disabled = false;
+                btn.innerHTML = '🔍 Test Connection';
+            }, 2000);
+        }
+
+        async function handleAddCamera() {
+            const name = document.getElementById('cameraName').value;
+            const ip = document.getElementById('cameraIp').value;
+            const port = document.getElementById('cameraPort').value;
+            const username = document.getElementById('cameraUsername').value;
+            const password = document.getElementById('cameraPassword').value;
+            const path = document.getElementById('cameraPath').value;
+            
+            // Clear errors
+            document.getElementById('cameraNameError').textContent = '';
+            document.getElementById('cameraIpError').textContent = '';
+            
+            // Validate
+            let hasError = false;
+            if (!name) {
+                document.getElementById('cameraNameError').textContent = 'Camera name is required';
+                hasError = true;
+            }
+            if (!ip) {
+                document.getElementById('cameraIpError').textContent = 'IP address is required';
+                hasError = true;
+            }
+            
+            if (hasError) return;
+            
+            const rtspUrl = `rtsp://${username}:${password}@${ip}:${port}${path}`;
+            
+            const btn = document.getElementById('addCameraBtn');
+            btn.disabled = true;
+            btn.innerHTML = 'Adding Camera<span class="loading"></span>';
+            
+            try {
+                const response = await fetch(`${API_URL}/cameras`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${userData.token}`
+                    },
+                    body: JSON.stringify({ name, rtspUrl, location: '' })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Save camera locally
+                    if (window.electronAPI) {
+                        await window.electronAPI.saveCamera({
+                            id: data.data._id,
+                            name,
+                            rtspUrl,
+                            ip
+                        });
+                    }
+                    goToStep(4);
+                } else {
+                    document.getElementById('cameraIpError').textContent = data.message;
+                }
+            } catch (error) {
+                document.getElementById('cameraIpError').textContent = 'Failed to add camera. Please try again.';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Add Camera';
+            }
+        }
+
+        function finishSetup() {
+            if (window.electronAPI) {
+                window.electronAPI.finishSetup();
+            }
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+</html>
+

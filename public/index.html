@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RTSP Recording System - Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🎥 RTSP Recording System</h1>
+            <p class="subtitle">Smart camera recording with cloud storage integration</p>
+        </header>
+
+        <!-- Status Section -->
+        <section class="status-section">
+            <div class="status-card">
+                <h3>System Status</h3>
+                <div class="status-indicator">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="systemStatus">Checking...</span>
+                </div>
+                <div class="status-details" id="statusDetails"></div>
+            </div>
+
+            <div class="status-card">
+                <h3>Active Recordings</h3>
+                <div class="recording-status" id="activeRecordingStatus">
+                    <p class="no-recording">No active recordings</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Control Section -->
+        <section class="control-section">
+            <h2>Stream Control</h2>
+            <div class="control-panel">
+                <div class="form-group">
+                    <label for="rtspUrl">RTSP Stream URL (optional)</label>
+                    <input 
+                        type="text" 
+                        id="rtspUrl" 
+                        placeholder="rtsp://username:password@camera-ip:554/stream"
+                    >
+                </div>
+                <div class="form-group">
+                    <label for="duration">Recording Duration (minutes)</label>
+                    <input 
+                        type="number" 
+                        id="duration" 
+                        placeholder="10" 
+                        min="1" 
+                        max="120"
+                    >
+                </div>
+                <div class="button-group">
+                    <button class="btn btn-primary" id="startBtn" onclick="startRecording()">
+                        ▶️ Start Recording
+                    </button>
+                    <button class="btn btn-danger" id="stopBtn" onclick="stopRecording()">
+                        ⏹️ Stop Recording
+                    </button>
+                    <button class="btn btn-secondary" onclick="refreshRecordings()">
+                        🔄 Refresh
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Storage Info Section -->
+        <section class="storage-section">
+            <div class="storage-card">
+                <h3>Local Storage</h3>
+                <div id="localStorageInfo">
+                    <p>Loading...</p>
+                </div>
+            </div>
+            <div class="storage-card">
+                <h3>Cloud Storage</h3>
+                <div id="cloudStorageInfo">
+                    <p>Loading...</p>
+                </div>
+                <button class="btn btn-sm" onclick="loadCloudStorage()">View Cloud Files</button>
+            </div>
+        </section>
+
+        <!-- Recordings Section -->
+        <section class="recordings-section">
+            <div class="section-header">
+                <h2>Local Recordings</h2>
+                <button class="btn btn-warning btn-sm" onclick="cleanupRecordings()">
+                    🧹 Cleanup Old Files
+                </button>
+            </div>
+            <div class="recordings-list" id="recordingsList">
+                <p class="loading">Loading recordings...</p>
+            </div>
+        </section>
+
+        <!-- Cloud Files Section -->
+        <section class="cloud-files-section" id="cloudFilesSection" style="display: none;">
+            <div class="section-header">
+                <h2>Cloud Files</h2>
+                <button class="btn btn-sm" onclick="hideCloudFiles()">Close</button>
+            </div>
+            <div class="cloud-files-list" id="cloudFilesList">
+                <p class="loading">Loading cloud files...</p>
+            </div>
+        </section>
+
+        <!-- Toast Notification -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
+

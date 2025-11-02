@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CamSecure - Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 600px;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        .status {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            margin: 10px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .info {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            text-align: left;
+        }
+
+        .info-item {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-item strong {
+            display: inline-block;
+            width: 150px;
+        }
+
+        .loading {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 CamSecure</h1>
+        <div class="status" id="status">
+            <span class="loading">⚙️</span> Connecting to server...
+        </div>
+
+        <div id="content">
+            <p style="margin-bottom: 20px;">Desktop app is running. Click below to access your cameras.</p>
+            <button class="btn" onclick="openWebDashboard()">🌐 Open Web Dashboard</button>
+            <button class="btn" onclick="openLivePlayer()">📹 Live Stream Player</button>
+            <button class="btn" onclick="showAddCameraForm()">➕ Add New Camera</button>
+            <br><br>
+            <button class="btn" onclick="viewLogs()">📋 View Logs</button>
+            <button class="btn" onclick="logoutApp()" style="background: #ef4444; color: white;">🚪 Logout</button>
+        </div>
+
+        <!-- Add Camera Form (hidden by default) -->
+        <div id="addCameraForm" style="display: none; margin-top: 30px; text-align: left;">
+            <h2 style="text-align: center; margin-bottom: 20px;">Add New Camera</h2>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">Camera Name *</label>
+                <input type="text" id="cameraName" placeholder="e.g., Front Door Camera" 
+                       style="width: 100%; padding: 10px; border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; background: rgba(255,255,255,0.1); color: white; font-size: 1rem;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">RTSP URL *</label>
+                <input type="text" id="cameraRtsp" placeholder="rtsp://username:password@192.168.0.10:554/stream" 
+                       style="width: 100%; padding: 10px; border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; background: rgba(255,255,255,0.1); color: white; font-size: 1rem;">
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600;">Location (optional)</label>
+                <input type="text" id="cameraLocation" placeholder="e.g., Front Entrance" 
+                       style="width: 100%; padding: 10px; border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; background: rgba(255,255,255,0.1); color: white; font-size: 1rem;">
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" onclick="submitCamera()" style="background: #10b981;">✅ Add Camera</button>
+                <button class="btn" onclick="hideAddCameraForm()">❌ Cancel</button>
+            </div>
+        </div>
+
+        <div class="info" id="info" style="display: none;">
+            <div class="info-item">
+                <strong>Server Status:</strong>
+                <span id="serverStatus">Starting...</span>
+            </div>
+            <div class="info-item">
+                <strong>Local URL:</strong>
+                <span id="localUrl">http://localhost:3000</span>
+            </div>
+            <div class="info-item">
+                <strong>User:</strong>
+                <span id="userName">Loading...</span>
+            </div>
+            <div class="info-item">
+                <strong>Cameras:</strong>
+                <span id="cameraCount">0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let serverReady = false;
+
+        // Check server status
+        async function checkServer() {
+            try {
+                const response = await fetch('http://localhost:3000/api/health');
+                const data = await response.json();
+                
+                if (data.status === 'OK') {
+                    serverReady = true;
+                    updateStatus('✅ Server Running', true);
+                    loadUserInfo();
+                }
+            } catch (error) {
+                setTimeout(checkServer, 2000); // Retry after 2 seconds
+            }
+        }
+
+        function updateStatus(message, showInfo = false) {
+            document.getElementById('status').innerHTML = message;
+            if (showInfo) {
+                document.getElementById('info').style.display = 'block';
+                document.getElementById('serverStatus').innerHTML = '✅ Running';
+            }
+        }
+
+        async function loadUserInfo() {
+            try {
+                const userData = await window.electronAPI.getUser();
+                if (userData.user) {
+                    document.getElementById('userName').textContent = userData.user.name || userData.user.email;
+                }
+
+                // Load cameras
+                const token = userData.token;
+                if (token) {
+                    const response = await fetch('http://localhost:3000/api/cameras', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        document.getElementById('cameraCount').textContent = data.data.count;
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load user info:', error);
+            }
+        }
+
+        function openWebDashboard() {
+            if (window.electronAPI) {
+                window.electronAPI.openExternal('http://localhost:3000/app/dashboard.html');
+            } else {
+                window.open('http://localhost:3000/app/dashboard.html', '_blank');
+            }
+        }
+
+        function openLivePlayer() {
+            if (window.electronAPI) {
+                window.electronAPI.openExternal('http://localhost:3000/player.html');
+            } else {
+                window.open('http://localhost:3000/player.html', '_blank');
+            }
+        }
+
+        function viewLogs() {
+            alert('Logs viewer coming soon!\n\nFor now, check the console output in the terminal.');
+        }
+
+        function openSettings() {
+            alert('Settings page coming soon!');
+        }
+
+        function showAddCameraForm() {
+            document.getElementById('content').style.display = 'none';
+            document.getElementById('addCameraForm').style.display = 'block';
+        }
+
+        function hideAddCameraForm() {
+            document.getElementById('addCameraForm').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+            // Clear form
+            document.getElementById('cameraName').value = '';
+            document.getElementById('cameraRtsp').value = '';
+            document.getElementById('cameraLocation').value = '';
+        }
+
+        async function submitCamera() {
+            const name = document.getElementById('cameraName').value.trim();
+            const rtspUrl = document.getElementById('cameraRtsp').value.trim();
+            const location = document.getElementById('cameraLocation').value.trim();
+
+            // Validation
+            if (!name) {
+                alert('❌ Please enter a camera name');
+                return;
+            }
+            if (!rtspUrl) {
+                alert('❌ Please enter an RTSP URL');
+                return;
+            }
+            if (!rtspUrl.startsWith('rtsp://')) {
+                alert('❌ RTSP URL must start with rtsp://');
+                return;
+            }
+
+            try {
+                // Get user token
+                const userData = await window.electronAPI.getUser();
+                if (!userData.token) {
+                    alert('❌ Not logged in. Please restart the app.');
+                    return;
+                }
+
+                // Add camera via API
+                const response = await fetch('http://localhost:3000/api/cameras', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${userData.token}`
+                    },
+                    body: JSON.stringify({ name, rtspUrl, location })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('✅ Camera added successfully!\n\n' + 
+                          'Name: ' + name + '\n' +
+                          'You can now view it in the Web Dashboard.');
+                    hideAddCameraForm();
+                    loadUserInfo(); // Refresh camera count
+                } else {
+                    alert('❌ Failed to add camera:\n' + data.message);
+                }
+            } catch (error) {
+                console.error('Failed to add camera:', error);
+                alert('❌ Failed to add camera. Make sure the server is running.');
+            }
+        }
+
+        async function logoutApp() {
+            if (confirm('⚠️ Are you sure you want to logout?\n\nYou will need to login again.')) {
+                try {
+                    if (window.electronAPI) {
+                        await window.electronAPI.logout();
+                        alert('✅ Logged out successfully! The app will reload.');
+                        window.location.reload();
+                    } else {
+                        alert('This feature requires the Electron app.');
+                    }
+                } catch (error) {
+                    console.error('Logout failed:', error);
+                    alert('Failed to logout. Please restart the app manually.');
+                }
+            }
+        }
+
+        async function resetApp() {
+            if (confirm('⚠️ This will log you out and reset the app.\n\nAre you sure?')) {
+                try {
+                    if (window.electronAPI) {
+                        await window.electronAPI.logout();
+                        alert('✅ App reset! The window will reload to show the setup wizard.');
+                        window.location.reload();
+                    } else {
+                        alert('This feature requires the Electron app.');
+                    }
+                } catch (error) {
+                    console.error('Reset failed:', error);
+                    alert('Failed to reset. Please restart the app manually.');
+                }
+            }
+        }
+
+        // Start checking server
+        setTimeout(checkServer, 2000);
+
+        // Auto-refresh camera count every 30 seconds
+        setInterval(() => {
+            if (serverReady) {
+                loadUserInfo();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
+
